@@ -1,0 +1,19 @@
+services:
+  db:
+    image: postgres:17
+    environment: {POSTGRES_DB: securedocs, POSTGRES_USER: securedocs, POSTGRES_PASSWORD: "${DB_PASSWORD}"}
+    volumes: [dbdata:/var/lib/postgresql/data]
+    healthcheck: {test: ["CMD-SHELL","pg_isready -U securedocs"], interval: 5s, retries: 10}
+  app:
+    build: .
+    volumes: [files:/data]
+    ports: ["127.0.0.1:8080:8080"]
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/securedocs
+      DB_PASSWORD: "${DB_PASSWORD}"
+      JWT_SECRET: "${JWT_SECRET}"
+      DATA_KEY: "${DATA_KEY}"
+      ADMIN_EMAIL: "${ADMIN_EMAIL}"
+      ADMIN_PASSWORD: "${ADMIN_PASSWORD}"
+    depends_on: {db: {condition: service_healthy}}
+volumes: {dbdata: {}, files: {}}

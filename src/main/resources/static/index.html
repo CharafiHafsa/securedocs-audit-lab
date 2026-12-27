@@ -1,0 +1,21 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SecureDocs</title><link rel="stylesheet" href="style.css"></head><body>
+<main id="auth">
+ <section class="brand"><h1>SecureDocs</h1><p>Déposez vos fichiers. Ils sont chiffrés et restent à vous.</p></section>
+ <form id="login"><h2>Bienvenue</h2>
+  <label id="nameField" hidden>Nom<input name="name" maxlength="80"></label>
+  <label>E-mail<input name="email" type="email" required></label>
+  <label>Mot de passe<input name="password" type="password" maxlength="72" required></label>
+  <button id="submit">Se connecter</button><button type="button" id="mode" class="ghost">Créer un compte</button></form>
+</main>
+<div id="app" hidden>
+ <aside><strong>SecureDocs</strong>
+  <nav><button data-view="mine">Mes documents</button><button data-view="resources" class="admin">Tous les documents</button><button data-view="users" class="admin">Utilisateurs</button><button data-view="stats" class="admin">Statistiques</button></nav>
+  <p id="who"></p><button id="logout" class="ghost">Se déconnecter</button></aside>
+ <section><header><h2 id="title"></h2><input id="q" type="search" placeholder="Rechercher un document" aria-label="Rechercher"><button id="add">Ajouter un document</button></header><ul id="list"></ul></section>
+</div>
+<dialog id="box"><form id="doc"><h2 id="boxTitle"></h2>
+ <label id="fileField">Fichier (PDF, DOCX, PNG, JPG, TXT ; 10 Mo max)<input name="file" type="file" accept=".pdf,.docx,.png,.jpg,.txt"></label>
+ <label id="rename">Nom<input name="name" maxlength="150"></label>
+ <label>Description<textarea name="description" maxlength="500" rows="3"></textarea></label>
+ <div class="actions"><button type="button" class="ghost" id="cancel">Annuler</button><button>Enregistrer</button></div></form></dialog>
+<p id="msg" role="status"></p><script src="app.js"></script></body></html>
