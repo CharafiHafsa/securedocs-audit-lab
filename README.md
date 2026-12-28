@@ -2,11 +2,6 @@
 
 Gestion de documents confidentiels (Spring Boot, Spring Security, JWT, PostgreSQL, Swagger).
 
-| Dossier | Contenu |
-|---|---|
-| `securedocs` | Version sécurisée (après correction) |
-| `securedocs-vulnerable` | Version volontairement vulnérable (avant), **en local uniquement** |
-
 ## Prérequis
 - Docker Desktop installé et démarré
 - Port 8080 libre
