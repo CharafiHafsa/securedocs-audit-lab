@@ -1,0 +1,113 @@
+{
+  "operation": "GET /api/resources/{id}/file",
+  "method": "GET",
+  "path_template": "/api/resources/{id}/file",
+  "fingerprint": "746a0d67",
+  "case_id": "qojfQX",
+  "code_sample": "curl -X GET http://localhost:8080/api/resources/2/file",
+  "sequence": [
+    {
+      "method": "GET",
+      "url": "http://localhost:8080/api/resources/2/file",
+      "url_template": "http://localhost:8080/api/resources/{id}/file",
+      "headers": {
+        "User-Agent": "schemathesis/4.36.5",
+        "Accept-Encoding": "gzip, deflate, zstd",
+        "Accept": "*/*",
+        "Connection": "keep-alive",
+        "X-Schemathesis-TestCaseId": "qojfQX"
+      },
+      "response": {
+        "status_code": 401,
+        "headers": {
+          "vary": "Origin",
+          "www-authenticate": "[Filtered]",
+          "x-content-type-options": "nosniff",
+          "x-xss-protection": "0",
+          "cache-control": "no-cache, no-store, max-age=0, must-revalidate",
+          "pragma": "no-cache",
+          "expires": "0",
+          "content-length": "0",
+          "date": "Sun, 27 Dec 2026 23:57:22 GMT",
+          "keep-alive": "timeout=60",
+          "connection": "keep-alive"
+        },
+        "body": ""
+      },
+      "link": null,
+      "checks": [
+        {
+          "name": "status_code_conformance",
+          "status": "failure",
+          "message": "Undocumented status code\n\nReceived: 401\nDocumented: 200"
+        }
+      ],
+      "meta": {
+        "generation": {
+          "time": 2.8400012524798512e-05,
+          "mode": "negative"
+        },
+        "components": {
+          "PATH": "positive",
+          "HEADER": "negative"
+        },
+        "phase": {
+          "name": "coverage",
+          "data": {
+            "type": "CoveragePhaseData",
+            "description": "Missing `Authorization` at header",
+            "location": null,
+            "parameter": "Authorization",
+            "parameter_location": "HEADER",
+            "scenario": "missing_parameter"
+          }
+        },
+        "pool_draws": [
+          {
+            "location": "path",
+            "parameter_name": "id",
+            "resource_name": "View",
+            "resource_field": "id",
+            "source_operation": "GET /api/admin/resources",
+            "source_status": 200,
+            "source_identity": null,
+            "source_input": false,
+            "source_query": null
+          }
+        ],
+        "pool_misses": [],
+        "semantic_draws": [],
+        "dictionary_draws": [],
+        "constants_draws": [],
+        "raw_containers": {
+          "PATH": {
+            "id": 2
+          },
+          "HEADER": {}
+        }
+      },
+      "path": "/api/resources/{id}/file",
+      "path_parameters": {
+        "id": "2"
+      },
+      "query": {},
+      "case_headers": {
+        "Authorization": "[Filtered]"
+      },
+      "cookies": {},
+      "case_body": {
+        "encoding": "none"
+      },
+      "media_type": null,
+      "parent_index": null,
+      "auth_identity": null,
+      "operation": "GET /api/resources/{id}/file",
+      "sent_by_check": false
+    }
+  ],
+  "aliases": [
+    "8FffpQ",
+    "fGT69X",
+    "LamzGS"
+  ]
+}

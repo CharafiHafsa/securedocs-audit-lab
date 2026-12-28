@@ -1,2 +1,11 @@
 .env
 target/
+# Security audit - sensitive execution data
+security-audit/execution-logs/
+security-audit/03-burp-suite/evidence/
+security-audit/09-demo/videos/
+
+# Secrets
+.env
+.env.*
+!.env.example
