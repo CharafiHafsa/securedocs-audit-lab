@@ -1,0 +1,105 @@
+{
+  "operation": "GET /api/resources/{id}",
+  "method": "GET",
+  "path_template": "/api/resources/{id}",
+  "fingerprint": "2e89ec56",
+  "case_id": "u6T9ng",
+  "code_sample": "curl -X GET -H 'Authorization: [Filtered]' http://localhost:8080/api/resources/-9223372036854775808",
+  "sequence": [
+    {
+      "method": "GET",
+      "url": "http://localhost:8080/api/resources/-9223372036854775808",
+      "url_template": "http://localhost:8080/api/resources/{id}",
+      "headers": {
+        "User-Agent": "schemathesis/4.36.5",
+        "Accept-Encoding": "gzip, deflate, zstd",
+        "Accept": "*/*",
+        "Connection": "keep-alive",
+        "Authorization": "[Filtered]",
+        "X-Schemathesis-TestCaseId": "u6T9ng"
+      },
+      "response": {
+        "status_code": 401,
+        "headers": {
+          "vary": "Origin",
+          "www-authenticate": "[Filtered]",
+          "x-content-type-options": "nosniff",
+          "x-xss-protection": "0",
+          "cache-control": "no-cache, no-store, max-age=0, must-revalidate",
+          "pragma": "no-cache",
+          "expires": "0",
+          "content-length": "0",
+          "date": "Sun, 27 Dec 2026 23:17:05 GMT",
+          "keep-alive": "timeout=60",
+          "connection": "keep-alive"
+        },
+        "body": ""
+      },
+      "link": null,
+      "checks": [
+        {
+          "name": "status_code_conformance",
+          "status": "failure",
+          "message": "Undocumented status code\n\nReceived: 401\nDocumented: 200"
+        }
+      ],
+      "meta": {
+        "generation": {
+          "time": 0.0005487000162247568,
+          "mode": "positive"
+        },
+        "components": {
+          "PATH": "positive",
+          "HEADER": "positive"
+        },
+        "phase": {
+          "name": "coverage",
+          "data": {
+            "type": "CoveragePhaseData",
+            "description": "Default positive test case",
+            "location": null,
+            "parameter": null,
+            "parameter_location": null,
+            "scenario": "default_positive_test"
+          }
+        },
+        "pool_draws": [],
+        "pool_misses": [
+          [
+            "path",
+            "id"
+          ]
+        ],
+        "semantic_draws": [],
+        "dictionary_draws": [],
+        "constants_draws": [],
+        "raw_containers": {
+          "PATH": {
+            "id": -9223372036854775808
+          },
+          "HEADER": {
+            "Authorization": "[Filtered]"
+          }
+        }
+      },
+      "path": "/api/resources/{id}",
+      "path_parameters": {
+        "id": "-9223372036854775808"
+      },
+      "query": {},
+      "case_headers": {
+        "Authorization": "[Filtered]"
+      },
+      "cookies": {},
+      "case_body": {
+        "encoding": "none"
+      },
+      "media_type": null,
+      "parent_index": null,
+      "auth_identity": null,
+      "operation": "GET /api/resources/{id}",
+      "sent_by_check": false
+    }
+  ],
+  "aliases": []
+}
