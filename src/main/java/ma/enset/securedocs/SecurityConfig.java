@@ -12,6 +12,8 @@ import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.*;
 import org.springframework.security.oauth2.server.resource.authentication.*;
 import org.springframework.security.web.SecurityFilterChain;
+import java.util.List;
+import org.springframework.web.cors.CorsConfiguration;
 
 @Configuration
 public class SecurityConfig {
@@ -33,7 +35,27 @@ public class SecurityConfig {
         return http.csrf(c -> c.disable()) // jeton en en-tete, aucun cookie
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .headers(h -> h.frameOptions(f -> f.disable()))
-            .cors(c -> c.configurationSource(r -> { var x = new org.springframework.web.cors.CorsConfiguration(); x.addAllowedOriginPattern("*"); x.addAllowedMethod("*"); x.addAllowedHeader("*"); x.setAllowCredentials(true); return x; }))
+            // SEC-006 - Restrictive CORS configuration
+            .cors(cors -> cors.configurationSource(request -> {
+                var config = new CorsConfiguration();
+
+                config.setAllowedOrigins(List.of(
+                    "http://localhost:8080",
+                    "http://127.0.0.1:8080"
+                ));
+
+                config.setAllowedMethods(List.of(
+                    "GET", "POST", "PUT", "DELETE", "OPTIONS"
+                ));
+
+                config.setAllowedHeaders(List.of(
+                    "Authorization", "Content-Type"
+                ));
+
+                config.setAllowCredentials(false);
+
+                return config;
+            }))
             .authorizeHttpRequests(a -> a
 
                 // SEC-001 - Actuator protection
