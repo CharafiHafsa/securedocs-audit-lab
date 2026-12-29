@@ -161,7 +161,7 @@ public class ResourceController {
         byte[] data = file.getBytes();
         if (description.length() > 500 || name == null || name.length() > 150) throw bad();
         var d = new Doc();
-        d.type = check(name, data);
+        d.type = FileContentValidator.validate(name, data);
         d.name = name; d.description = description; d.size = data.length; d.createdAt = Instant.now();
         d.owner = users.findByEmail(a.getName()).orElseThrow();
         d.path = UUID.randomUUID().toString(); // nom sur disque choisi par le serveur
@@ -175,9 +175,28 @@ public class ResourceController {
             .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(d.name, StandardCharsets.UTF_8).build().toString())
             .body(crypto.decrypt(Files.readAllBytes(dir.resolve(d.path))));
     }
-    @PutMapping("/{id}") View update(@PathVariable Long id, @Valid @RequestBody Meta m, Authentication a) {
+    @PutMapping("/{id}")
+    View update(
+        @PathVariable Long id,
+        @Valid @RequestBody Meta m,
+        Authentication a
+    ) {
         var d = owned(id, a);
-        d.name = m.name(); d.description = m.description();
+
+        // SEC-004 - Prevent inconsistent file extension
+        String newExtension =
+            FileContentValidator.extension(m.name());
+
+        if (!newExtension.equals(d.type)) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "Modification du type de fichier interdite"
+            );
+        }
+
+        d.name = m.name();
+        d.description = m.description();
+
         return View.of(docs.save(d));
     }
     @DeleteMapping("/{id}") @ResponseStatus(HttpStatus.NO_CONTENT)
