@@ -23,7 +23,6 @@ public class ResourceController {
         }
     }
     private static final Set<String> TYPES = Set.of("pdf", "docx", "png", "jpg", "txt");
-    @jakarta.persistence.PersistenceContext private jakarta.persistence.EntityManager em;
     private final DocRepository docs; private final UserRepository users; private final Crypto crypto; private final Path dir;
     ResourceController(DocRepository d, UserRepository u, Crypto c, @Value("${app.storage}") String s) throws IOException {
         docs = d; users = u; crypto = c; dir = Files.createDirectories(Path.of(s));
@@ -51,9 +50,17 @@ public class ResourceController {
         
         return ext;
     }
-    @GetMapping List<View> list(Authentication a, @RequestParam(defaultValue = "") String q) {
-        var sql = "select d.* from resources d join users u on u.id = d.owner_id where u.email = '" + a.getName() + "' and d.name ilike '%" + q + "%'";
-        return ((List<Doc>) em.createNativeQuery(sql, Doc.class).getResultList()).stream().map(View::of).toList();
+    // SEC-007 - Prevent SQL Injection using parameterized JPA queries
+    @GetMapping
+    List<View> list(Authentication a,
+                    @RequestParam(defaultValue = "") String q) {
+
+        return docs.findByOwnerEmailAndNameContainingIgnoreCase(
+                a.getName(), q
+            )
+            .stream()
+            .map(View::of)
+            .toList();
     }
     @GetMapping("/{id}") View get(@PathVariable Long id, Authentication a) { return View.of(owned(id, a)); }
 
