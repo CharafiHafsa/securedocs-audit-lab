@@ -36,19 +36,104 @@ public class ResourceController {
     private static ResponseStatusException bad() {
         return new ResponseStatusException(HttpStatus.BAD_REQUEST, "Fichier refuse : PDF, DOCX, PNG, JPG ou TXT valide");
     }
-    private static String check(String filename, byte[] b) {
-        String f = filename == null ? "" : filename.toLowerCase();
-        String ext = f.substring(f.lastIndexOf('.') + 1);
-        String head = new String(b, 0, Math.min(b.length, 4), StandardCharsets.ISO_8859_1);
-        boolean ok = TYPES.contains(ext) && b.length > 0 && switch (ext) {
-            case "pdf" -> head.equals("%PDF");
-            case "docx" -> head.startsWith("PK");
-            case "png" -> head.endsWith("PNG");
-            case "jpg" -> head.startsWith("\u00ff\u00d8");
-            default -> true;
+    // SEC-004 - Secure file upload validation
+    private static String check(String filename, byte[] data) {
+        if (filename == null || filename.isBlank()
+                || filename.length() > 150
+                || filename.contains("/")
+                || filename.contains("\\")
+                || filename.startsWith(".")
+                || filename.chars().anyMatch(Character::isISOControl)
+                || data.length == 0) {
+            throw bad();
+        }
+        int dot = filename.lastIndexOf('.');
+        if (dot <= 0 || dot == filename.length() - 1) {
+            throw bad();
+        }
+        String ext = filename.substring(dot + 1)
+            .toLowerCase(Locale.ROOT);
+        if (!TYPES.contains(ext)) {
+            throw bad();
+        }
+        boolean ok = switch (ext) {
+            case "pdf" -> hasSignature(data, "255044462D");
+            case "docx" -> isDocx(data);
+            case "png" -> hasSignature(data, "89504E470D0A1A0A");
+            case "jpg" -> hasSignature(data, "FFD8FF");
+            case "txt" -> isText(data);
+            default -> false;
         };
-        
+        if (!ok) {
+            throw bad();
+        }
         return ext;
+    }
+    private static boolean hasSignature(byte[] data, String hex) {
+        byte[] signature = HexFormat.of().parseHex(hex);
+
+        return data.length >= signature.length
+            && Arrays.equals(
+                data, 0, signature.length,
+                signature, 0, signature.length
+            );
+    }
+    private static boolean isText(byte[] data) {
+        try {
+            String content = StandardCharsets.UTF_8
+                .newDecoder()
+                .decode(java.nio.ByteBuffer.wrap(data))
+                .toString();
+
+            return content.chars().noneMatch(c ->
+                Character.isISOControl(c)
+                && c != '\n' && c != '\r' && c != '\t'
+            );
+
+        } catch (java.nio.charset.CharacterCodingException e) {
+            return false;
+        }
+    }
+    private static boolean isDocx(byte[] data) {
+
+        Set<String> entries = new HashSet<>();
+        long totalSize = 0;
+        int entryCount = 0;
+
+        try (var zip = new java.util.zip.ZipInputStream(
+                new java.io.ByteArrayInputStream(data))) {
+
+            java.util.zip.ZipEntry entry;
+            byte[] buffer = new byte[8192];
+
+            while ((entry = zip.getNextEntry()) != null) {
+
+                if (++entryCount > 1000) {
+                    return false;
+                }
+
+                entries.add(entry.getName());
+
+                int count;
+
+                while ((count = zip.read(buffer)) != -1) {
+                    totalSize += count;
+
+                    if (totalSize > 50L * 1024 * 1024) {
+                        return false;
+                    }
+                }
+
+                zip.closeEntry();
+            }
+
+            return entries.contains("[Content_Types].xml")
+                && entries.contains("_rels/.rels")
+                && entries.contains("word/document.xml");
+
+        } catch (IOException e) {
+            return false;
+        }
     }
     // SEC-007 - Prevent SQL Injection using parameterized JPA queries
     @GetMapping
@@ -67,6 +152,11 @@ public class ResourceController {
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE) @ResponseStatus(HttpStatus.CREATED)
     View upload(@RequestParam MultipartFile file, @RequestParam(defaultValue = "") String description,
                 Authentication a) throws IOException, GeneralSecurityException {
+        // SEC-004 - Reject empty and oversized files
+        if (file.isEmpty() || file.getSize() > 10L * 1024 * 1024) {
+            throw bad();
+        }
+
         String name = file.getOriginalFilename();
         byte[] data = file.getBytes();
         if (description.length() > 500 || name == null || name.length() > 150) throw bad();
