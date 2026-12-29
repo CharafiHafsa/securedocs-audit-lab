@@ -56,8 +56,7 @@ public class AuthController {
         String secret = c.password();
 
         // SEC-010-B - Enforce password policy
-        if (secret.codePointCount(0, secret.length()) < 15
-            || secret.getBytes(StandardCharsets.UTF_8).length > 72) {
+        if (!PasswordPolicy.isValid(secret)) {
 
             throw new ResponseStatusException(
                 HttpStatus.BAD_REQUEST,
@@ -104,9 +103,11 @@ public class AuthController {
             );
         }
 
-        var u = users.findByEmail(email)
-            .filter(x -> enc.matches(c.password(), x.password))
-            .orElse(null);
+        var u = PasswordPolicy.canVerify(c.password())
+            ? users.findByEmail(email)
+                .filter(x -> enc.matches(c.password(), x.password))
+                .orElse(null)
+            : null;
 
         if (u == null) {
             AUDIT.warn("Authentication failed from {}",

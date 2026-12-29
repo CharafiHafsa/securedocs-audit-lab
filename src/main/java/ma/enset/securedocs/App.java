@@ -17,6 +17,14 @@ public class App {
     @Bean CommandLineRunner admin(UserRepository users, PasswordEncoder enc,
             @Value("${app.admin-email}") String email, @Value("${app.admin-password}") String pwd) {
         return args -> {
+
+            // SEC-010-B - Enforce administrator password policy
+            if (!PasswordPolicy.isValid(pwd)) {
+                throw new IllegalStateException(
+                    "ADMIN_PASSWORD non conforme a la politique de securite"
+                );
+            }
+
             String mail = email.trim().toLowerCase();
             User u = users.findByEmail(mail).orElseGet(() -> new User("Administrateur", mail, "", "ADMIN"));
             u.password = enc.encode(pwd);
