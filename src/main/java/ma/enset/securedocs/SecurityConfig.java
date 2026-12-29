@@ -35,9 +35,18 @@ public class SecurityConfig {
             .headers(h -> h.frameOptions(f -> f.disable()))
             .cors(c -> c.configurationSource(r -> { var x = new org.springframework.web.cors.CorsConfiguration(); x.addAllowedOriginPattern("*"); x.addAllowedMethod("*"); x.addAllowedHeader("*"); x.setAllowCredentials(true); return x; }))
             .authorizeHttpRequests(a -> a
-                .requestMatchers("/", "/index.html", "/app.js", "/style.css", "/error",
-                    "/api/auth/**", "/actuator/**", "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
-                                .anyRequest().authenticated())
+
+                // SEC-001 - Actuator protection
+                .requestMatchers("/actuator/health").permitAll()
+                .requestMatchers("/actuator/**").denyAll()
+
+                // Public endpoints
+                .requestMatchers("/", "/index.html", "/app.js",
+                    "/style.css", "/error", "/api/auth/**",
+                    "/swagger-ui.html", "/swagger-ui/**",
+                    "/v3/api-docs/**").permitAll()
+
+                .anyRequest().authenticated())
             .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(conv)))
             .build();
     }
