@@ -20,8 +20,8 @@ public class AuthController {
     void register(@Valid @RequestBody Credentials c) {
         var email = c.email().toLowerCase();
         if (users.findByEmail(email).isPresent()) throw new ResponseStatusException(HttpStatus.CONFLICT, "Inscription impossible");
-        users.save(new User(c.name(), email, enc.encode(c.password()), c.role() == null ? "USER" : c.role()));
-    }
+            // SEC-011 - Enforce USER role for public registration
+            users.save(new User(c.name(), email, enc.encode(c.password()), "USER"));    }
     @PostMapping("/login")
     Map<String, String> login(@Valid @RequestBody Credentials c) {
         var email = c.email().toLowerCase();

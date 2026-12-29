@@ -45,7 +45,8 @@ public class SecurityConfig {
                     "/style.css", "/error", "/api/auth/**",
                     "/swagger-ui.html", "/swagger-ui/**",
                     "/v3/api-docs/**").permitAll()
-
+                // SEC-003 - Restrict administrative endpoints
+                .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 .anyRequest().authenticated())
             .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(conv)))
             .build();
