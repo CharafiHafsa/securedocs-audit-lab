@@ -28,10 +28,11 @@ public class ResourceController {
     ResourceController(DocRepository d, UserRepository u, Crypto c, @Value("${app.storage}") String s) throws IOException {
         docs = d; users = u; crypto = c; dir = Files.createDirectories(Path.of(s));
     }
-    /** Anti-IDOR : seul le proprietaire accede au document. */
+    /** SEC-002 : seul le proprietaire accede au document. */
     private Doc owned(Long id, Authentication a) {
-        return docs.findById(id)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Document introuvable"));
+        return docs.findByIdAndOwner_Email(id, a.getName())
+            .orElseThrow(() -> new ResponseStatusException(
+                HttpStatus.NOT_FOUND, "Document introuvable"));
     }
     private static ResponseStatusException bad() {
         return new ResponseStatusException(HttpStatus.BAD_REQUEST, "Fichier refuse : PDF, DOCX, PNG, JPG ou TXT valide");
