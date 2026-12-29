@@ -7,7 +7,10 @@ async function api(path, method = 'GET', body) {
   if (me) headers.Authorization = 'Bearer ' + me.token;
   if (body && !(body instanceof FormData)) { headers['Content-Type'] = 'application/json'; body = JSON.stringify(body); }
   const r = await fetch('/api' + path, { method, headers, body });
-  if (r.status === 401 && me) { logout(); say('Session expirée, reconnectez-vous'); throw new Error('401'); }
+  if (r.status === 401 && me) {
+    clearSession();
+    say('Session expirée, reconnectez-vous');
+    throw new Error('401');}
   if (r.ok && path.endsWith('/file')) return r.blob();
   const text = await r.text();
   let data = null; try { data = JSON.parse(text); } catch {}
@@ -22,7 +25,8 @@ const size = n => n > 1048576 ? (n / 1048576).toFixed(1) + ' Mo' : Math.ceil(n /
 
 function row(tag, title, sub, actions = []) {
   const li = el('li', ''), info = el('div', '', 'info'), name = el('b', ''), box = el('div', '', 'actions');
-  name.innerHTML = title; info.append(name, el('small', sub)); box.append(...actions); li.append(el('span', tag, 'tag'), info, box);
+  // C-02 - Prevent stored XSS
+  name.textContent = title; info.append(name, el('small', sub)); box.append(...actions); li.append(el('span', tag, 'tag'), info, box);
   return li;
 }
 async function load() {
@@ -71,7 +75,38 @@ function show() {
   document.querySelectorAll('.admin').forEach(b => b.hidden = me.role !== 'ADMIN');
   load();
 }
-function logout() { sessionStorage.clear(); me = null; show(); }
+function clearSession() {
+    sessionStorage.removeItem('me');
+    me = null;
+    show();
+}
+
+// SEC-010-C - Revoke JWT on logout
+async function logout() {
+    let confirmed = !me;
+
+    try {
+        if (me) {
+            const response = await fetch('/api/auth/logout', {
+                method: 'POST',
+                headers: {
+                    Authorization: 'Bearer ' + me.token
+                }
+            });
+
+            confirmed = response.status === 204
+                || response.status === 401;
+        }
+    } catch (error) {
+        console.error("Erreur de deconnexion");
+    } finally {
+        clearSession();
+
+        if (!confirmed) {
+            say("Deconnexion locale uniquement : revocation non confirmee");
+        }
+    }
+}
 login.onsubmit = async e => {
   e.preventDefault();
   const data = Object.fromEntries(new FormData(login));
