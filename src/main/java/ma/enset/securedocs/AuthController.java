@@ -9,12 +9,31 @@ import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.*;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @RestController @RequestMapping("/api/auth")
 public class AuthController {
     record Credentials(@NotBlank @Email String email, @NotBlank String password, String role, String name) {}
-    private final UserRepository users; private final PasswordEncoder enc; private final JwtEncoder jwt;
-    AuthController(UserRepository u, PasswordEncoder e, JwtEncoder j) { users = u; enc = e; jwt = j; }
+    private final UserRepository users;
+    private final PasswordEncoder enc;
+    private final JwtEncoder jwt;
+
+    // SEC-010-A - Brute force protection
+    private final LoginAttemptGuard attemptGuard;
+
+    private static final Logger AUDIT =
+        LoggerFactory.getLogger(AuthController.class);
+
+    AuthController(UserRepository u, PasswordEncoder e,
+                JwtEncoder j, LoginAttemptGuard attemptGuard) {
+        users = u;
+        enc = e;
+        jwt = j;
+        this.attemptGuard = attemptGuard;
+    }
 
     @PostMapping("/register") @ResponseStatus(HttpStatus.CREATED)
     void register(@Valid @RequestBody Credentials c) {
@@ -23,16 +42,64 @@ public class AuthController {
             // SEC-011 - Enforce USER role for public registration
             users.save(new User(c.name(), email, enc.encode(c.password()), "USER"));    }
     @PostMapping("/login")
-    Map<String, String> login(@Valid @RequestBody Credentials c) {
+    Map<String, String> login(
+        @Valid @RequestBody Credentials c,
+        HttpServletRequest request,
+        HttpServletResponse response
+    ) {
         var email = c.email().toLowerCase();
-        var u = users.findByEmail(email).filter(x -> enc.matches(c.password(), x.password)).orElse(null);
-        if (u == null) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Identifiants invalides");
+
+        // SEC-010-A - Brute force protection
+        long waitSeconds = attemptGuard.check(
+            email, request.getRemoteAddr()
+        );
+
+        if (waitSeconds > 0) {
+            response.setHeader(
+                "Retry-After", Long.toString(waitSeconds)
+            );
+
+            throw new ResponseStatusException(
+                HttpStatus.TOO_MANY_REQUESTS,
+                "Trop de tentatives. Reessayez plus tard."
+            );
         }
 
-        var claims = JwtClaimsSet.builder().subject(u.email).claim("role", u.role)
-            .issuedAt(Instant.now()).expiresAt(Instant.now().plusSeconds(2592000)).build();
-        var token = jwt.encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims)).getTokenValue();
-        return Map.of("token", token, "role", u.role, "email", u.email);
+        var u = users.findByEmail(email)
+            .filter(x -> enc.matches(c.password(), x.password))
+            .orElse(null);
+
+        if (u == null) {
+            AUDIT.warn("Authentication failed from {}",
+                request.getRemoteAddr());
+
+            throw new ResponseStatusException(
+                HttpStatus.UNAUTHORIZED,
+                "Identifiants invalides"
+            );
+        }
+
+        attemptGuard.reset(email);
+
+        var claims = JwtClaimsSet.builder()
+            .subject(u.email)
+            .claim("role", u.role)
+            .issuedAt(Instant.now())
+            .expiresAt(Instant.now().plusSeconds(2592000))
+            .build();
+
+        var token = jwt.encode(
+            JwtEncoderParameters.from(
+                JwsHeader.with(MacAlgorithm.HS256).build(),
+                claims
+            )
+        ).getTokenValue();
+
+        return Map.of(
+            "token", token,
+            "role", u.role,
+            "email", u.email
+        );
     }
+
 }
