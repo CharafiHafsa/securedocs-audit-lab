@@ -1,0 +1,12 @@
+# Exclude everything by default
+**
+
+# Include only required build files
+!Dockerfile
+!pom.xml
+!src
+!src/**
+
+# Never include environment secrets
+**/.env
+**/.env.*
