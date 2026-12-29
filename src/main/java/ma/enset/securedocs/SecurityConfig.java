@@ -34,7 +34,21 @@ public class SecurityConfig {
         conv.setJwtGrantedAuthoritiesConverter(roles);
         return http.csrf(c -> c.disable()) // jeton en en-tete, aucun cookie
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-            .headers(h -> h.frameOptions(f -> f.disable()))
+            // SEC-008 - Content Security Policy and clickjacking protection
+            .headers(headers -> headers
+                .frameOptions(frame -> frame.deny())
+                .contentSecurityPolicy(csp -> csp.policyDirectives(
+                    "default-src 'self'; " +
+                    "script-src 'self'; " +
+                    "style-src 'self'; " +
+                    "img-src 'self' data:; " +
+                    "connect-src 'self'; " +
+                    "object-src 'none'; " +
+                    "frame-ancestors 'none'; " +
+                    "base-uri 'self'; " +
+                    "form-action 'self'"
+                ))
+            )
             // SEC-006 - Restrictive CORS configuration
             .cors(cors -> cors.configurationSource(request -> {
                 var config = new CorsConfiguration();
