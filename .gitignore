@@ -9,3 +9,6 @@ security-audit/09-demo/videos/
 .env
 .env.*
 !.env.example
+
+# Schemathesis generated cache
+.schemathesis/
